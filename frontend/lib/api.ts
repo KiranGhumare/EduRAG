@@ -13,6 +13,7 @@ export interface Material {
     source_type: string;
     status: string;
     chunk_count: number;
+    error?: string | null;
 }
 
 export interface Question {
@@ -48,6 +49,17 @@ export interface ChatResponse {
 }
 
 
+// Prefer the API's own message (e.g. "File too large", "Too many requests") when it has one.
+async function apiError(res: Response, fallback: string): Promise<Error> {
+    try {
+        const body = await res.json();
+        if (typeof body?.detail === "string") return new Error(body.detail);
+    } catch {
+        // not JSON
+    }
+    return new Error(fallback);
+}
+
 export async function getCourses(): Promise<Course[]> {
     const res = await fetch(`${API_BASE}/courses/`);
     if (!res.ok) throw new Error("Failed to fetch courses");
@@ -77,7 +89,7 @@ export async function uploadMaterial(courseId: string, file: File): Promise<Mate
     method: "POST",
     body: formData,
   });
-  if (!res.ok) throw new Error("Failed to upload material");
+  if (!res.ok) throw await apiError(res, "Failed to upload material");
   return res.json();
 }
 
@@ -93,7 +105,7 @@ export async function sendChatMessage(courseId: string, message: string): Promis
     headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
     body: JSON.stringify({ message }),
   });
-  if (!res.ok) throw new Error("Failed to send message");
+  if (!res.ok) throw await apiError(res, "Failed to send message");
   return res.json();
 }
 

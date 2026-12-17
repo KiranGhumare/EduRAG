@@ -2,9 +2,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.security import require_admin
 from app.db.session import get_db
 from app.models.models import Course
 from app.schemas.schemas import CourseCreate, CourseOut
+from app.services.vector_store import get_vector_store
 
 router = APIRouter(prefix="/courses", tags=["courses"])
 
@@ -30,10 +32,11 @@ def get_course(course_id: UUID, db: Session = Depends(get_db)):
     return course
 
 
-@router.delete("/{course_id}", status_code=204)
+@router.delete("/{course_id}", status_code=204, dependencies=[Depends(require_admin)])
 def delete_course(course_id: UUID, db: Session = Depends(get_db)):
     course = db.query(Course).filter(Course.id == course_id).first()
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
+    get_vector_store().delete_by_course(str(course_id))  # don't leave orphaned chunks
     db.delete(course)
     db.commit()

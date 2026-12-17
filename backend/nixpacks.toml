@@ -1,0 +1,3 @@
+# Used only if the Railway service builds with Nixpacks instead of Railpack.
+[phases.setup]
+nixPkgs = ["...", "ffmpeg"]

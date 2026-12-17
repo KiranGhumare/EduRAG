@@ -14,10 +14,13 @@ EMBEDDING_DIM = 1536
 
 class VectorStore:
     def __init__(self):
-        self.client = QdrantClient(
-            url = settings.qdrant_url, 
-            api_key = settings.qdrant_api_key or None,
-        )
+        if settings.qdrant_url == ":memory:":
+            self.client = QdrantClient(location=":memory:")
+        else:
+            self.client = QdrantClient(
+                url=settings.qdrant_url,
+                api_key=settings.qdrant_api_key or None,
+            )
         self.check_collection()
 
     def check_collection(self):
@@ -117,3 +120,22 @@ class VectorStore:
                 ]
             ),
         )
+
+    def delete_by_course(self, course_id: str):
+        self.client.delete(
+            collection_name=settings.qdrant_collection,
+            points_selector=Filter(
+                must=[FieldCondition(key="course_id", match=MatchValue(value=course_id))]
+            ),
+        )
+
+
+_store: VectorStore | None = None
+
+
+def get_vector_store() -> VectorStore:
+    """One shared client per process (ingestion, chat and the MCP server all use it)."""
+    global _store
+    if _store is None:
+        _store = VectorStore()
+    return _store
