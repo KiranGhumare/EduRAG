@@ -14,7 +14,7 @@ import {
 
 // Status badge for materials
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, error }: { status: string; error?: string | null }) {
   if (status === "ready")
     return (
       <span className="flex items-center gap-1 text-xs text-emerald-600">
@@ -27,10 +27,17 @@ function StatusBadge({ status }: { status: string }) {
         <Loader2 className="w-3 h-3 animate-spin" /> processing
       </span>
     );
-  if (status === "error" || status === "no_text_found")
+  if (status === "no_text_found")
     return (
-      <span className="flex items-center gap-1 text-xs text-red-500">
-        <AlertCircle className="w-3 h-3" /> error
+      <span className="flex items-center gap-1 text-xs text-red-500"
+            title="No readable text or speech was found in this file">
+        <AlertCircle className="w-3 h-3" /> no text found
+      </span>
+    );
+  if (status === "error")
+    return (
+      <span className="flex items-center gap-1 text-xs text-red-500" title={error ?? undefined}>
+        <AlertCircle className="w-3 h-3" /> {error ? `error: ${error}` : "error"}
       </span>
     );
   return <span className="text-xs text-gray-400">{status}</span>;
@@ -272,7 +279,7 @@ setMessages(history);
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept=".pdf,.png,.jpg,.jpeg,.mp4,.mov"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm,.mp3,.m4a,.wav"
               onChange={handleUpload}
             />
             <button
@@ -292,7 +299,7 @@ setMessages(history);
           <div className="flex-1 overflow-y-auto p-2">
             {materials.length === 0 ? (
               <p className="text-xs text-gray-400 text-center mt-4 px-2">
-                No materials yet — upload a PDF or video
+                No materials yet — upload a PDF, image, or lecture recording
               </p>
             ) : (
               <div className="flex flex-col gap-1">
@@ -306,7 +313,7 @@ setMessages(history);
                       <span className="text-xs text-gray-700 truncate">{m.filename}</span>
                     </div>
                     <div className="pl-5">
-                      <StatusBadge status={m.status} />
+                      <StatusBadge status={m.status} error={m.error} />
                     </div>
                   </div>
                 ))}
